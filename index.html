@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CHEMIX — Virtual Chemistry Lab</title>
+<style>
+:root{--bg:#090914;--panel:#151528;--line:#343451;--cyan:#36e8ff;--pink:#ed54dc;--txt:#f2f2ff;--muted:#aaaac2}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:16px system-ui,Arial,sans-serif}
+main{max-width:1000px;margin:auto;padding:16px}.brand{text-align:center;padding:18px 0}.brand h1{margin:0;color:var(--cyan);letter-spacing:8px;font-size:38px;text-shadow:0 0 16px #36e8ff66}.muted{color:var(--muted);font-size:13px}
+nav{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-bottom:14px}button,input,select,textarea{font:inherit}button{border:1px solid #41415f;border-radius:10px;padding:10px;background:#20203a;color:white;cursor:pointer}button.active,.primary{background:#174451;border-color:var(--cyan);color:#baf8ff}input,select,textarea{background:#0d0d1c;color:white;border:1px solid #484866;border-radius:9px;padding:10px;width:100%;margin-top:6px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin:10px 0}.tab{display:none}.tab.show{display:block}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.element{text-align:center;padding:7px 2px}.element b{display:block;color:var(--cyan);font-size:18px}.element small{display:block;font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.element.sel{border-color:var(--pink);background:#34203d}.flex{display:flex;gap:8px;flex-wrap:wrap}.flex>*{flex:1}.beaker{height:140px;width:115px;border:3px solid #8ceeff;border-top:0;border-radius:5px 5px 28px 28px;margin:16px auto;position:relative;overflow:hidden;background:linear-gradient(transparent 30%,#12364c88)}.liquid{position:absolute;bottom:0;left:0;right:0;height:0;background:#27d5bd99;transition:.4s}.result{white-space:pre-wrap;line-height:1.55;margin-top:10px}.hidden{display:none!important}.badge{font-size:11px;border:1px solid #555;border-radius:20px;padding:5px 8px;background:#20203a}footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
+@media(min-width:650px){nav{grid-template-columns:repeat(6,1fr)}.grid{grid-template-columns:repeat(8,1fr)}}
+body.light{--bg:#eeeeF7;--panel:#fff;--line:#cccce0;--txt:#171727;--muted:#55556c}body.light input,body.light select,body.light textarea{background:white;color:#171727}
+</style></head>
+<body><main>
+<header class="brand"><h1>CHEMIX</h1><div class="muted">VIRTUAL CHEMISTRY LAB · TEST VERSION</div></header>
+<nav id="nav"><button class="active" data-tab="lab">⚗️ Лаборатория</button><button data-tab="table">🧪 Элементы</button><button data-tab="solver">🧮 Задачи</button><button data-tab="equation">✍️ Уравнение</button><button data-tab="notes">📝 Заметки</button><button data-tab="settings">⚙️ Настройки</button></nav>
+<section id="lab" class="tab show">
+<div class="panel" style="text-align:center"><b style="color:var(--cyan)">РЕАКЦИОННАЯ КОЛБА</b><div class="beaker"><div class="liquid" id="liquid"></div></div><div id="chosen" class="muted">Пока ничего не выбрано</div><button class="primary" id="react" style="width:100%;margin-top:10px">⚡ Анализировать сочетание</button><button id="clear" style="width:100%;margin-top:7px">Очистить колбу</button></div>
+<div class="panel"><b>Результат анализа</b><div id="reactionResult" class="result muted">Добавь элементы и запусти анализ.</div></div>
+<div class="panel"><b>❔ Справка</b><p class="muted">Выбери элемент в таблице, чтобы увидеть заряд ядра E, число электронов e⁻, примерное число нейтронов n⁰, атомный номер Z и относительную атомную массу Ar.</p></div>
+</section>
+<section id="table" class="tab">
+<div class="panel"><b>Периодическая таблица</b><input id="search" placeholder="Поиск: кислород, O или 8"><div id="filters" class="flex" style="margin-top:8px"></div></div><div id="elements" class="grid"></div><div id="detail" class="panel muted">Нажми на элемент, чтобы увидеть свойства.</div>
+</section>
+<section id="solver" class="tab"><div class="panel"><b style="color:var(--cyan)">Решатель задач</b><label>Что найти?<select id="calcType"><option value="mass">Массу (m = n × M)</option><option value="amount">Количество вещества (n = m / M)</option><option value="molar">Молярную массу формулы</option></select></label><div id="calcInputs" class="flex"></div><button class="primary" id="solve" style="width:100%;margin-top:10px">Решить</button><div id="calcResult" class="result muted">Ответ появится здесь.</div></div><div class="panel muted">Формулы: n = m / M · m = n × M · M = m / n</div></section>
+<section id="equation" class="tab"><div class="panel"><b style="color:var(--cyan)">Проверка уравнения</b><p class="muted">Пример: H2 + O2 -> H2O</p><input id="eq" placeholder="H2 + O2 -> H2O"><button class="primary" id="checkEq" style="width:100%;margin-top:8px">Проверить баланс</button><div id="eqResult" class="result muted"></div></div><p class="muted">Баланс атомов не доказывает, что реакция действительно происходит. Это учебный инструмент.</p></section>
+<section id="notes" class="tab"><div class="panel"><b style="color:var(--cyan)">Мои заметки</b><input id="noteTitle" placeholder="Название"><textarea id="noteText" rows="4" placeholder="Формулы, правила, объяснения..."></textarea><button class="primary" id="saveNote" style="width:100%;margin-top:8px">＋ Сохранить</button></div><div id="noteList"></div></section>
+<section id="settings" class="tab"><div class="panel"><b style="color:var(--cyan)">Настройки</b><label>Тема<select id="theme"><option value="dark">Киберпанк</option><option value="light">Светлая</option></select></label><label>Размер текста<select id="fontSize"><option value="14px">Маленький</option><option value="16px" selected>Средний</option><option value="18px">Большой</option></select></label><label><input type="checkbox" id="animations" checked style="width:auto"> Анимации</label><button class="primary" id="saveSettings" style="width:100%;margin-top:10px">Сохранить настройки</button></div><div class="panel"><b>Аккаунт Google</b><p class="muted">Настоящий вход Google и синхронизация требуют настройки Firebase и OAuth. Пока заметки и настройки хранятся только в этом браузере.</p></div><div class="panel"><b>Достижения</b><div id="achievements" class="muted">Открыто элементов: 0 из 118</div></div></section>
+<footer>CHEMIX · Учебная виртуальная лаборатория</footer></main>
+<script>
+const rows=`Водород|H|1|1.008|Неметаллы
+Гелий|He|2|4.003|Инертные газы
+Литий|Li|3|6.94|Щелочные металлы
+Бериллий|Be|4|9.012|Щелочноземельные
+Бор|B|5|10.81|Металлоиды
+Углерод|C|6|12.011|Неметаллы
+Азот|N|7|14.007|Неметаллы
+Кислород|O|8|15.999|Неметаллы
+Фтор|F|9|18.998|Галогены
+Неон|Ne|10|20.180|Инертные газы
+Натрий|Na|11|22.990|Щелочные металлы
+Магний|Mg|12|24.305|Щелочноземельные
+Алюминий|Al|13|26.982|Другие металлы
+Кремний|Si|14|28.085|Металлоиды
+Фосфор|P|15|30.974|Неметаллы
+Сера|S|16|32.06|Неметаллы
+Хлор|Cl|17|35.45|Галогены
+Аргон|Ar|18|39.948|Инертные газы
+Калий|K|19|39.098|Щелочные металлы
+Кальций|Ca|20|40.078|Щелочноземельные
+Скандий|Sc|21|44.956|Переходные металлы
+Титан|Ti|22|47.867|Переходные металлы
+Ванадий|V|23|50.942|Переходные металлы
+Хром|Cr|24|51.996|Переходные металлы
+Марганец|Mn|25|54.938|Переходные металлы
+Железо|Fe|26|55.845|Переходные металлы
+Кобальт|Co|27|58.933|Переходные металлы
+Никель|Ni|28|58.693|Переходные металлы
+Медь|Cu|29|63.546|Переходные металлы
+Цинк|Zn|30|65.38|Переходные металлы
+Галлий|Ga|31|69.723|Другие металлы
+Германий|Ge|32|72.630|Металлоиды
+Мышьяк|As|33|74.922|Металлоиды
+Селен|Se|34|78.971|Неметаллы
+Бром|Br|35|79.904|Галогены
+Криптон|Kr|36|83.798|Инертные газы
+Рубидий|Rb|37|85.468|Щелочные металлы
+Стронций|Sr|38|87.62|Щелочноземельные
+Иттрий|Y|39|88.906|Переходные металлы
+Цирконий|Zr|40|91.224|Переходные металлы
+Ниобий|Nb|41|92.906|Переходные металлы
+Молибден|Mo|42|95.95|Переходные металлы
+Технеций|Tc|43|98|Переходные металлы
+Рутений|Ru|44|101.07|Переходные металлы
+Родий|Rh|45|102.906|Переходные металлы
+Палладий|Pd|46|106.42|Переходные металлы
+Серебро|Ag|47|107.868|Переходные металлы
+Кадмий|Cd|48|112.414|Переходные металлы
+Индий|In|49|114.818|Другие металлы
+Олово|Sn|50|118.710|Другие металлы
+Сурьма|Sb|51|121.760|Металлоиды
+Теллур|Te|52|127.60|Металлоиды
+Йод|I|53|126.904|Галогены
+Ксенон|Xe|54|131.293|Инертные газы
+Цезий|Cs|55|132.905|Щелочные металлы
+Барий|Ba|56|137.327|Щелочноземельные
+Лантан|La|57|138.905|Лантаноиды
+Церий|Ce|58|140.116|Лантаноиды
+Празеодим|Pr|59|140.908|Лантаноиды
+Неодим|Nd|60|144.242|Лантаноиды
+Прометий|Pm|61|145|Лантаноиды
+Самарий|Sm|62|150.36|Лантаноиды
+Европий|Eu|63|151.964|Лантаноиды
+Гадолиний|Gd|64|157.25|Лантаноиды
+Тербий|Tb|65|158.925|Лантаноиды
+Диспрозий|Dy|66|162.500|Лантаноиды
+Гольмий|Ho|67|164.930|Лантаноиды
+Эрбий|Er|68|167.259|Лантаноиды
+Тулий|Tm|69|168.934|Лантаноиды
+Иттербий|Yb|70|173.045|Лантаноиды
+Лютеций|Lu|71|174.967|Лантаноиды
+Гафний|Hf|72|178.49|Переходные металлы
+Тантал|Ta|73|180.948|Переходные металлы
+Вольфрам|W|74|183.84|Переходные металлы
+Рений|Re|75|186.207|Переходные металлы
+Осмий|Os|76|190.23|Переходные металлы
+Иридий|Ir|77|192.217|Переходные металлы
+Платина|Pt|78|195.084|Переходные металлы
+Золото|Au|79|196.967|Переходные металлы
+Ртуть|Hg|80|200.592|Переходные металлы
+Таллий|Tl|81|204.38|Другие металлы
+Свинец|Pb|82|207.2|Другие металлы
+Висмут|Bi|83|208.980|Другие металлы
+Полоний|Po|84|209|Металлоиды
+Астат|At|85|210|Галогены
+Радон|Rn|86|222|Инертные газы
+Франций|Fr|87|223|Щелочные металлы
+Радий|Ra|88|226|Щелочноземельные
+Актиний|Ac|89|227|Актиноиды
+Торий|Th|90|232.038|Актиноиды
+Протактиний|Pa|91|231.036|Актиноиды
+Уран|U|92|238.029|Актиноиды
+Нептуний|Np|93|237|Актиноиды
+Плутоний|Pu|94|244|Актиноиды
+Америций|Am|95|243|Актиноиды
+Кюрий|Cm|96|247|Актиноиды
+Берклий|Bk|97|247|Актиноиды
+Калифорний|Cf|98|251|Актиноиды
+Эйнштейний|Es|99|252|Актиноиды
+Фермий|Fm|100|257|Актиноиды
+Менделевий|Md|101|258|Актиноиды
+Нобелий|No|102|259|Актиноиды
+Лоуренсий|Lr|103|266|Актиноиды
+Резерфордий|Rf|104|267|Переходные металлы
+Дубний|Db|105|268|Переходные металлы
+Сиборгий|Sg|106|269|Переходные металлы
+Борий|Bh|107|270|Переходные металлы
+Хассий|Hs|108|277|Переходные металлы
+Мейтнерий|Mt|109|278|Неизвестные свойства
+Дармштадтий|Ds|110|281|Неизвестные свойства
+Рентгений|Rg|111|282|Неизвестные свойства
+Коперниций|Cn|112|285|Переходные металлы
+Нихоний|Nh|113|286|Другие металлы
+Флеровий|Fl|114|289|Другие металлы
+Московий|Mc|115|290|Другие металлы
+Ливерморий|Lv|116|293|Другие металлы
+Теннессин|Ts|117|294|Галогены
+Оганесон|Og|118|294|Инертные газы`;
+const E=rows.split('\n').map(s=>{let [name,sym,z,mass,cat]=s.split('|');return{name,sym,z:+z,mass:+mass,cat}});
+let selected=[],opened=new Set(),filter='Все';
+const $=id=>document.getElementById(id);
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('show',x.id===b.dataset.tab))});
+const cats=['Все',...new Set(E.map(x=>x.cat))];$('filters').innerHTML=cats.map(c=>`<button class="badge" data-c="${c}">${c}</button>`).join('');$('filters').querySelectorAll('button').forEach(b=>b.onclick=()=>{filter=b.dataset.c;draw()});
+$('search').oninput=draw;
+function draw(){let q=$('search').value.toLowerCase();$('elements').innerHTML=E.filter(e=>(filter==='Все'||filter===e.cat)&&[e.name,e.sym,''+e.z].some(v=>v.toLowerCase().includes(q))).map(e=>`<button class="element ${selected.some(x=>x.z===e.z)?'sel':''}" data-z="${e.z}"><span class="muted">${e.z}</span><b>${e.sym}</b><small>${e.name}</small></button>`).join('');$('elements').querySelectorAll('button').forEach(b=>b.onclick=()=>detail(+b.dataset.z))}
+function detail(z){let e=E[z-1],n=Math.round(e.mass)-z;opened.add(z);$('detail').innerHTML=`<div class="flex"><div><div style="font-size:34px;color:var(--cyan)">${e.sym}</div><b>${e.name}</b><div class="muted">${e.cat}</div></div><div style="font-size:28px">${z}</div></div><div class="flex" style="margin-top:12px"><span class="badge">E: +${z}</span><span class="badge">e⁻: ${z}</span><span class="badge">n⁰: ≈${n}*</span><span class="badge">Z: ${z}</span><span class="badge">Ar: ${e.mass}</span></div><p class="muted">*Число нейтронов приблизительное, рассчитано по округлённой массе; изотопы могут отличаться.</p><button class="primary" id="addEl">Добавить в колбу</button>`;$('addEl').onclick=()=>{if(!selected.some(x=>x.z===z)&&selected.length<2)selected.push(e);update();draw()};$('achievements').textContent=`Открыто элементов: ${opened.size} из 118`;draw()}
+function update(){$('chosen').textContent=selected.length?selected.map(x=>x.sym+' — '+x.name).join(' + '):'Пока ничего не выбрано'}
+draw();
+const rx={'H+O':['2H₂ + O₂ → 2H₂O','Модель образования воды.'],'C+O':['C + O₂ → CO₂','Модель образования углекислого газа.'],'Fe+O':['4Fe + 3O₂ → 2Fe₂O₃','Упрощённая модель образования оксида железа.'],'Mg+O':['2Mg + O₂ → 2MgO','Модель образования оксида магния.'],'Na+Cl':['2Na + Cl₂ → 2NaCl','Модель образования хлорида натрия.'],'Cu+O':['2Cu + O₂ → 2CuO','Упрощённая модель образования оксида меди.']};
+$('react').onclick=()=>{if(selected.length!==2){$('reactionResult').textContent='Выбери два элемента.';return}let r=rx[selected.map(x=>x.sym).sort().join('+')];$('reactionResult').textContent=r?r[0]+'\n'+r[1]+'\n\nТолько учебная модель, не инструкция для опыта.':'Для этой пары пока нет проверенной модели в CHEMIX. Это не означает, что реакции нет.';$('liquid').style.height='65%'};
+$('clear').onclick=()=>{selected=[];update();draw();$('liquid').style.height='0';$('reactionResult').textContent='Колба очищена.'};
+function mass(f){let re=/([A-Z][a-z]?)(\d*)/g,m,pos=0,sum=0;while((m=re.exec(f))){if(m.index!==pos)return null;let e=E.find(x=>x.sym===m[1]);if(!e)return null;sum+=e.mass*+(m[2]||1);pos=re.lastIndex}return pos===f.length&&pos?sum:null}
+function calcInputs(){let t=$('calcType').value,fs=t==='mass'?[['n','n, моль'],['M','M, г/моль']]:t==='amount'?[['m','m, г'],['M','M, г/моль']]:[['formula','Формула, например H2O']];$('calcInputs').innerHTML=fs.map(([id,l])=>`<label class="muted">${l}<input id="v_${id}" placeholder="${id==='formula'?'H2O':'Число'}"></label>`).join('')}
+$('calcType').onchange=calcInputs;calcInputs();
+$('solve').onclick=()=>{let t=$('calcType').value,r='';if(t==='molar'){let m=mass($('v_formula').value.trim());r=m===null?'Проверь формулу и регистр символов.':`M = ${m.toFixed(3)} г/моль\nСложили атомные массы всех атомов.`}else{let a=+$('v_'+(t==='mass'?'n':'m')).value,b=+$('v_M').value;if(!Number.isFinite(a)||!Number.isFinite(b)||a<0||b<=0)r='Введи корректные числа.';else r=t==='mass'?`m = n × M\nm = ${a} × ${b} = ${(a*b).toFixed(4)} г`:`n = m / M\nn = ${a} / ${b} = ${(a/b).toFixed(4)} моль`}$('calcResult').textContent=r};
+function side(s){let out={};for(let term of s.split('+')){let m=term.trim().match(/^(\d*)\s*([A-Z][A-Za-z0-9]*)$/);if(!m)return null;let c=+(m[1]||1),f=m[2],re=/([A-Z][a-z]?)(\d*)/g,x,p=0;while((x=re.exec(f))){if(x.index!==p)return null;out[x[1]]=(out[x[1]]||0)+c*+(x[2]||1);p=re.lastIndex}if(p!==f.length)return null}return out}
+$('checkEq').onclick=()=>{let a=$('eq').value.replace(/→|=/g,'->').split('->');if(a.length!==2){$('eqResult').textContent='Введи одну стрелку ->.';return}let l=side(a[0]),r=side(a[1]);if(!l||!r){$('eqResult').textContent='Формат не распознан. Пример: H2 + O2 -> H2O';return}let k=new Set([...Object.keys(l),...Object.keys(r)]),d=[...k].filter(x=>(l[x]||0)!==(r[x]||0));$('eqResult').textContent=d.length?'Баланс не соблюдён: '+d.map(x=>`${x}: слева ${l[x]||0}, справа ${r[x]||0}`).join('; '):'Баланс атомов соблюдён! Это не подтверждает возможность реакции.'};
+let notes=JSON.parse(localStorage.getItem('chemix_notes')||'[]');function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}function notesDraw(){$('noteList').innerHTML=notes.map((n,i)=>`<div class="panel"><b>${esc(n.title)}</b><p class="muted">${esc(n.text)}</p><button data-i="${i}">Удалить</button></div>`).join('')||'<p class="muted">Заметок пока нет.</p>';$('noteList').querySelectorAll('button').forEach(b=>b.onclick=()=>{notes.splice(+b.dataset.i,1);saveNotes();notesDraw()})}function saveNotes(){localStorage.setItem('chemix_notes',JSON.stringify(notes))}
+$('saveNote').onclick=()=>{let title=$('noteTitle').value.trim(),text=$('noteText').value.trim();if(!title||!text){alert('Заполни название и текст.');return}notes.unshift({title,text});saveNotes();$('noteTitle').value='';$('noteText').value='';notesDraw()};notesDraw();
+$('theme').value=localStorage.getItem('chemix_theme')||'dark';$('fontSize').value=localStorage.getItem('chemix_font')||'16px';$('animations').checked=localStorage.getItem('chemix_anim')!=='false';
+function apply(){document.body.classList.toggle('light',$('theme').value==='light');document.body.style.fontSize=$('fontSize').value}
+$('saveSettings').onclick=()=>{localStorage.setItem('chemix_theme',$('theme').value);localStorage.setItem('chemix_font',$('fontSize').value);localStorage.setItem('chemix_anim',$('animations').checked);apply();alert('Настройки сохранены на этом устройстве.')};apply();
+</script></body></html>
